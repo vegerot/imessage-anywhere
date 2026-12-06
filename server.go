@@ -4,11 +4,13 @@ package main
 // the Engine client.
 
 import (
+	"bufio"
 	"cmp"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"mime"
@@ -48,6 +50,7 @@ func NewServer(engine *Engine) http.Handler {
 	mux.HandleFunc("GET /api/conversations", s.listConversations)
 	mux.HandleFunc("GET /api/conversations/{id}/messages", s.listMessages)
 	mux.HandleFunc("POST /api/conversations/{id}/messages", s.sendMessage)
+	mux.HandleFunc("POST /api/conversations/{id}/images", s.sendImage)
 	mux.HandleFunc("GET /api/conversations/{id}/messages/{message}/attachments/{index}", s.serveAttachment)
 	mux.HandleFunc("GET /api/events", s.streamEvents)
 	// Any website open on a tailnet device could otherwise submit a form here and send
@@ -242,7 +245,94 @@ func (s *server) sendMessage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "nothing to send", http.StatusBadRequest)
 		return
 	}
-	result, err := s.engine.Send(r.Context(), id, text)
+	s.send(w, r, id, text, "")
+}
+
+const maxImageBytes = 20 << 20
+
+// sendImage accepts one image as the request body and keeps the upload private until imsg
+// has staged it for Messages. The extension comes from the bytes, not the browser.
+func (s *server) sendImage(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.Error(w, "bad Conversation id", http.StatusBadRequest)
+		return
+	}
+	if r.ContentLength > maxImageBytes {
+		http.Error(w, "Choose a photo up to 20 MiB.", http.StatusRequestEntityTooLarge)
+		return
+	}
+	body := bufio.NewReader(http.MaxBytesReader(w, r.Body, maxImageBytes))
+	header, err := body.Peek(512)
+	if err != nil && !errors.Is(err, io.EOF) {
+		http.Error(w, "Could not read the photo upload.", http.StatusBadRequest)
+		return
+	}
+	ext := imageExtension(header)
+	if ext == "" {
+		http.Error(w, "Choose a JPEG, PNG, GIF, HEIC, or HEIF photo.", http.StatusUnsupportedMediaType)
+		return
+	}
+	dir, err := os.MkdirTemp("", "imessage-anywhere-image-")
+	if err != nil {
+		log.Printf("create image upload directory: %v", err)
+		http.Error(w, "Could not stage the photo.", http.StatusInternalServerError)
+		return
+	}
+	defer os.RemoveAll(dir)
+	// imsg opens each path component without following symlinks. On macOS the
+	// temporary directory is usually under /var, which links to /private/var.
+	canonicalDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		log.Printf("resolve image upload directory: %v", err)
+		http.Error(w, "Could not stage the photo.", http.StatusInternalServerError)
+		return
+	}
+	path := filepath.Join(canonicalDir, "Photo"+ext)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		log.Printf("create image upload: %v", err)
+		http.Error(w, "Could not stage the photo.", http.StatusInternalServerError)
+		return
+	}
+	_, copyErr := io.Copy(file, body)
+	closeErr := file.Close()
+	var sizeErr *http.MaxBytesError
+	switch {
+	case errors.As(copyErr, &sizeErr):
+		http.Error(w, "Choose a photo up to 20 MiB.", http.StatusRequestEntityTooLarge)
+	case copyErr != nil || closeErr != nil:
+		log.Printf("copy or close image upload: %v / %v", copyErr, closeErr)
+		http.Error(w, "Could not save the photo upload.", http.StatusInternalServerError)
+	default:
+		s.send(w, r, id, "", path)
+	}
+}
+
+func imageExtension(header []byte) string {
+	switch http.DetectContentType(header) {
+	case "image/jpeg":
+		return ".jpg"
+	case "image/png":
+		return ".png"
+	case "image/gif":
+		return ".gif"
+	}
+	// Go's MIME sniffer doesn't identify HEIF. Its file type box starts with
+	// a four-byte length, "ftyp", then the major brand.
+	if len(header) >= 16 && string(header[4:8]) == "ftyp" {
+		switch string(header[8:12]) {
+		case "heic", "heix", "hevc", "hevx":
+			return ".heic"
+		case "mif1", "msf1":
+			return ".heif"
+		}
+	}
+	return ""
+}
+
+func (s *server) send(w http.ResponseWriter, r *http.Request, id int64, text, imagePath string) {
+	result, err := s.engine.Send(r.Context(), id, text, imagePath)
 	if err != nil {
 		// e.g. the Automation permission (control Messages) is missing; the log says why.
 		log.Printf("send to Conversation %d failed: %v", id, err)

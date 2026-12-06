@@ -256,3 +256,8 @@ In Max's priority order. Each becomes a numbered slice when started.
 - Nits: ✅ loading skeletons (2026-11-16); ✅ boolean names start with `is`/`has`/`should` (2026-11-16; keep doing this for new names); ✅ `setup.sh install-launch-agent` symlinks the executable (2026-11-16, after Max granted Full Disk Access to the repo's file); the Contacts permission as the proper default instead of reading the Contacts database (no names are missing today; needs the Proxy wrapped in an app bundle so macOS can show the prompt).
 - Bonus: a stats page (including `imsg stats`); 2FA codes: no design yet, only an idea to think about (Max mentioned the Windows ↔ iOS/macOS clipboard-sync Shortcut from another conversation; a "Copy code" button on code Messages is one cheap form).
 - ✅ From the 2026-11-16 outage: the WireGuard tunnel starts automatically (2026-11-16).
+
+### 09. Send photos
+
+- Choose a JPEG, PNG, GIF, HEIC, or HEIF photo up to 20 MiB in an existing Conversation. Show the filename, with controls to remove or send the selection. Sending the photo leaves the text draft available to send separately.
+- Stage the upload on the Host Mac and send it by Conversation ID through imsg's AppleScript transport. Use the outgoing attachment's row ID to replace the pending bubble. Report an uncertain send without retrying it.

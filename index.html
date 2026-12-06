@@ -432,7 +432,7 @@
 
 	.composer {
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: end;
 		padding: 0.5rem var(--gutter) 0.75rem;
 		gap: 0.5rem;
@@ -453,27 +453,60 @@
 		}
 
 		button {
-			inline-size: 2rem;
-			aspect-ratio: 1;
-			padding: 0;
-
-			font-size: 1.125rem;
-			font-weight: 700;
-			color: white;
-
-			background: var(--imessage-bubble);
-			border: 0;
-			border-radius: 50%;
-
+			font: inherit;
 			cursor: pointer;
 		}
 
-		&:has(textarea:placeholder-shown) button {
+		.send-text,
+		.pick-photo {
+			inline-size: 2rem;
+			aspect-ratio: 1;
+			padding: 0;
+			font-size: 1.25rem;
+			font-weight: 700;
+			border-radius: 50%;
+		}
+
+		.send-text {
+			color: white;
+			background: var(--imessage-bubble);
+			border: 0;
+		}
+
+		&:has(textarea:placeholder-shown) .send-text {
 			opacity: 0.4;
+		}
+
+		.pick-photo {
+			color: inherit;
+			background: transparent;
+			border: 1px solid var(--separator);
+		}
+
+		.photo-draft:not([hidden]) {
+			grid-column: 1 / -1;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.photo-name {
+			flex: 1;
+			overflow-wrap: anywhere;
+		}
+
+		@media (pointer: coarse) {
+			.pick-photo {
+				inline-size: 3rem;
+			}
+
+			.photo-draft button {
+				min-block-size: 3rem;
+			}
 		}
 	}
 
-	main:not(.imessage) .composer button {
+	main:not(.imessage) .send-text {
 		background: var(--sms-bubble);
 	}
 
@@ -643,9 +676,16 @@
 			<h2 tabindex="-1"></h2>
 		</header>
 		<ol id="messages" aria-live="polite"></ol>
-		<form class="composer">
+		<form class="composer" method="post">
+			<button class="pick-photo" type="button" aria-label="Choose photo" title="Choose photo">+</button>
+			<input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/heic,image/heif,.heic,.heif" hidden>
 			<textarea name="text" rows="1" required aria-label="Message" enterkeyhint="send"></textarea>
-			<button aria-label="Send">↑</button>
+			<button class="send-text" type="submit" aria-label="Send text">↑</button>
+			<div class="photo-draft" hidden>
+				<span class="photo-name" role="status"></span>
+				<button class="remove-photo" type="button">Remove</button>
+				<button class="send-photo" type="button">Send photo</button>
+			</div>
 		</form>
 	</template>
 

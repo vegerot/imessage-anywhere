@@ -568,6 +568,71 @@ func TestSendingTextTargetsTheConversationOverAppleScript(t *testing.T) {
 	}
 }
 
+func TestSendingImageStagesAFileForAppleScript(t *testing.T) {
+	p := startProxy(t, "imsg-0.21.0-p0.jsonl")
+	realTemp, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "linked-temp")
+	if err := os.Symlink(realTemp, link); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", link)
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/api/conversations/242/images", &pngData)
+	req.RemoteAddr = tailnetAddr
+	req.Header.Set("Content-Type", "application/octet-stream")
+
+	got := decode[sendReply](t, p.do(t, req))
+	if got != (sendReply{Status: "confirmed", ID: 183576}) {
+		t.Errorf("reply = %+v, want confirmed with the outgoing row's ID", got)
+	}
+	sends := p.imsgRequests(t, "send")
+	if len(sends) != 1 {
+		t.Fatalf("got %d sends, want one", len(sends))
+	}
+	file, _ := sends[0]["file"].(string)
+	if filepath.Dir(filepath.Dir(file)) != realTemp || filepath.Ext(file) != ".png" {
+		t.Errorf("file = %q, want canonical temp path with extension based on the upload", file)
+	}
+	want := map[string]any{"chat_id": 242.0, "transport": "applescript", "file": file}
+	if fmt.Sprint(sends[0]) != fmt.Sprint(want) {
+		t.Errorf("send request = %v, want %v", sends[0], want)
+	}
+	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
+		t.Errorf("staging directory stat = %v, want it removed", err)
+	}
+}
+
+func TestInvalidImageUploadsNeverReachImsg(t *testing.T) {
+	p := startProxy(t, "imsg-0.21.0-p0.jsonl")
+	for _, tc := range []struct {
+		name   string
+		body   string
+		status int
+	}{
+		{"forged type", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", http.StatusUnsupportedMediaType},
+		{"oversize streamed image", "\x89PNG\r\n\x1a\n" + strings.Repeat("\x00", maxImageBytes), http.StatusRequestEntityTooLarge},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "http://localhost/api/conversations/242/images", strings.NewReader(tc.body))
+			req.RemoteAddr = tailnetAddr
+			req.ContentLength = -1
+			req.Header.Set("Content-Type", "image/png")
+			if got := p.do(t, req).Code; got != tc.status {
+				t.Errorf("status = %d, want %d", got, tc.status)
+			}
+		})
+	}
+	if sends := p.imsgRequests(t, "send"); len(sends) != 0 {
+		t.Errorf("imsg got send requests %v, want none", sends)
+	}
+}
+
 func TestAnUnconfirmedSendIsReportedAndNeverRetried(t *testing.T) {
 	p := startProxy(t, "synthetic-send-unconfirmed.jsonl")
 

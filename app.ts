@@ -44,6 +44,7 @@ interface Message {
 	tapback?: string;
 	isTapbackRemoved?: boolean;
 	delivery?: Delivery; // only on my own bubbles while they're unconfirmed
+	deliveryError?: string;
 }
 
 interface SendResult {
@@ -384,6 +385,11 @@ const kindLabels: Record<Attachment["kind"], string> = {
 // files as downloads); one that isn't says so, instead of vanishing.
 function renderAttachment(message: Message, attachment: Attachment, index: number): HTMLElement {
 	const url = `/api/conversations/${message.conversationId}/messages/${message.id}/attachments/${index}`;
+	if (message.id < 0) {
+		const label = document.createElement("span");
+		label.textContent = `📷 ${attachment.name}`;
+		return label;
+	}
 	if (attachment.isMissing) {
 		const label = document.createElement("span");
 		label.className = "placeholder";
@@ -458,7 +464,7 @@ function renderMessage(conversation: Conversation, message: Message): HTMLLIElem
 		tapbackHost.append(tapbacks);
 	}
 	if (message.delivery) {
-		const label = small("delivery", deliveryLabels[message.delivery]);
+		const label = small("delivery", message.deliveryError ?? deliveryLabels[message.delivery]);
 		label.classList.toggle("warning", message.delivery !== "sending");
 		li.append(label);
 	}
@@ -535,17 +541,48 @@ let pendingCount = 0;
 function setUpComposer(conversation: Conversation): void {
 	const form = find(main, ".composer", HTMLFormElement);
 	const textarea = find(form, "textarea", HTMLTextAreaElement);
+	const pickPhoto = find(form, ".pick-photo", HTMLButtonElement);
+	const photo = find(form, 'input[type="file"]', HTMLInputElement);
+	const photoDraft = find(form, ".photo-draft", HTMLDivElement);
+	const photoName = find(form, ".photo-name", HTMLSpanElement);
+	const removePhoto = find(form, ".remove-photo", HTMLButtonElement);
+	const sendPhoto = find(form, ".send-photo", HTMLButtonElement);
+	form.action = `/api/conversations/${conversation.id}/messages`;
 	textarea.placeholder = conversation.service === "iMessage" ? "iMessage" : `Text Message • ${conversation.service}`;
+	function clearPhoto(): void {
+		photo.value = "";
+		photoDraft.hidden = true;
+		pickPhoto.focus();
+	}
+	pickPhoto.addEventListener("click", () => photo.click());
+	photo.addEventListener("change", () => {
+		const file = photo.files?.[0];
+		photoDraft.hidden = !file;
+		photoName.textContent = file?.name ?? "";
+		if (file) sendPhoto.focus();
+	});
+	removePhoto.addEventListener("click", clearPhoto);
+	sendPhoto.addEventListener("click", () => {
+		const file = photo.files?.[0];
+		if (!file) return;
+		clearPhoto();
+		void submit("", file);
+	});
 	textarea.addEventListener("keydown", (event) => {
 		if (shouldSendOnEnter && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
 			event.preventDefault();
 			form.requestSubmit();
 		}
 	});
-	form.addEventListener("submit", async (event) => {
+	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const text = textarea.value;
+		if (!text.trim()) return;
 		textarea.value = "";
+		void submit(text);
+	});
+
+	async function submit(text: string, photo?: File): Promise<void> {
 		const pending: Message = {
 			id: -++pendingCount,
 			guid: "",
@@ -556,22 +593,29 @@ function setUpComposer(conversation: Conversation): void {
 			createdAt: new Date().toISOString(),
 			delivery: "sending",
 		};
+		if (photo) pending.attachments = [{ kind: "image", name: photo.name }];
 		pendingSends.set(conversation.id, [...pendingFor(conversation.id), pending]);
 		showMessages(conversation, { shouldScrollToEnd: true });
-		const delivery = await send(conversation.id, text, pending);
+		const delivery = await send(pending, photo);
 		if (delivery) pending.delivery = delivery;
 		if (openID === conversation.id) showMessages(conversation, { shouldScrollToEnd: false });
-	});
+	}
 }
 
 // Returns the pending bubble's delivery state once the Proxy answers (undefined: confirmed).
-async function send(conversationID: number, text: string, pending: Message): Promise<Delivery | undefined> {
+async function send(pending: Message, photo?: File): Promise<Delivery | undefined> {
+	const conversationID = pending.conversationId;
 	try {
-		const response = await fetch(`/api/conversations/${conversationID}/messages`, {
+		const response = await fetch(`/api/conversations/${conversationID}/${photo ? "images" : "messages"}`, {
 			method: "POST",
-			body: new URLSearchParams({ text }),
+			body: photo ?? new URLSearchParams({ text: pending.text }),
 		});
-		if (!response.ok) return "failed";
+		if (!response.ok) {
+			if (photo && (response.status === 413 || response.status === 415)) {
+				pending.deliveryError = (await response.text()).trim();
+			}
+			return "failed";
+		}
 		const result = fromJSON<SendResult>(await response.text());
 		if (result.status !== "confirmed" || result.id === undefined) return "unconfirmed";
 		// Confirmed: it's a real Message now. The live stream may already have delivered it.
@@ -625,7 +669,8 @@ async function applyLiveMessage(message: Message, isNew: boolean): Promise<void>
 	if (message.isFromMe) {
 		// My own send arriving live, before the POST answered or after it came back
 		// unconfirmed (it was delivered after all): it replaces the pending bubble.
-		const pending = pendingFor(id).find((m) => (m.delivery === "sending" || m.delivery === "unconfirmed") && m.text.trim() === message.text);
+		// Photo sends are matched only by the row ID in the POST response.
+		const pending = pendingFor(id).find((m) => !m.attachments?.length && (m.delivery === "sending" || m.delivery === "unconfirmed") && m.text.trim() === message.text);
 		if (pending) removePending(id, pending);
 	}
 	const index = openMessages.findIndex((m) => m.id === message.id);

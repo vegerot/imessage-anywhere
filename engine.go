@@ -566,13 +566,18 @@ const (
 	imsgLaneBlocked    = -32004
 )
 
-// Send sends text into a Conversation through AppleScript (never imsg's SIP-off bridge).
+// Send sends text or an image into a Conversation through AppleScript.
 // imsg confirms a send only after its row appears in the database, which catches the
 // macOS 26+ "ghost row" bug. An unconfirmed send is reported, never retried: it may have
 // been delivered.
-func (e *Engine) Send(ctx context.Context, conversationID int64, text string) (SendResult, error) {
+func (e *Engine) Send(ctx context.Context, conversationID int64, text, imagePath string) (SendResult, error) {
 	var result struct{ ID int64 }
-	params := map[string]any{"chat_id": conversationID, "text": text, "transport": "applescript"}
+	params := map[string]any{"chat_id": conversationID, "transport": "applescript"}
+	if imagePath != "" {
+		params["file"] = imagePath
+	} else {
+		params["text"] = text
+	}
 	// Once written to imsg, a send can't be taken back; a closed browser mustn't abandon it.
 	err := e.call(context.WithoutCancel(ctx), "send", params, &result)
 	var rpcErr *rpcError

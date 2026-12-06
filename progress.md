@@ -297,3 +297,9 @@ Next:
 - 🐛 Max saw a group whose title was two phone numbers, though both people are in his contacts. Cause: imsg's `chats.list` gives a group's participants as Handles only, and the Proxy formatted those.
 - 🔧 The Proxy now names participants from the one-to-one Conversations in the same list, which carry Handle and Contact name together. Measured: 13 of 14 participants of unnamed groups in the newest 100 Conversations get a name; a participant I have no recent one-to-one Conversation with stays a number. imsg has no method that maps a Handle to a name.
 - ✅ Checked: the recorded transcript's unnamed group now reads "Synthetic Name 17, Synthetic Name 2" (seam test updated); live, the group Max reported has no number in its title. 30 seam tests pass.
+
+## 2026-12-05 — 📷 09 Send photos
+
+- The Conversation composer gains a photo picker with a filename, Remove, and Send photo. It accepts one JPEG, PNG, GIF, HEIC, or HEIF up to 20 MiB. Sending a photo leaves the text draft available to send separately.
+- The Proxy checks the upload's image signature, copies it into a private temporary directory, and sends the canonical file path with the Conversation's `chat_id` over the AppleScript transport. imsg opens every path component without following symlinks, so the Proxy resolves macOS's `/var` symlink first. The Proxy removes its temporary upload after the engine reply. The outgoing row ID confirms the photo; uncertain sends aren't retried.
+- Verified with 32 Go tests, `go vet ./...`, and Chrome at desktop and phone widths using stubbed send responses. Reinstalled the signed launch agent. In one live Chrome send to the existing note-to-self Conversation, Messages marked the PNG sent and delivered, and the page displayed the outgoing attachment after reload. The attachment endpoint served the original bytes. Live verification covered PNG on the Host Mac.
