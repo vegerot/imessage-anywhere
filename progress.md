@@ -303,3 +303,8 @@ Next:
 - The Conversation composer gains a photo picker with a filename, Remove, and Send photo. It accepts one JPEG, PNG, GIF, HEIC, or HEIF up to 20 MiB. Sending a photo leaves the text draft available to send separately.
 - The Proxy checks the upload's image signature, copies it into a private temporary directory, and sends the canonical file path with the Conversation's `chat_id` over the AppleScript transport. imsg opens every path component without following symlinks, so the Proxy resolves macOS's `/var` symlink first. The Proxy removes its temporary upload after the engine reply. The outgoing row ID confirms the photo; uncertain sends aren't retried.
 - Verified with 32 Go tests, `go vet ./...`, and Chrome at desktop and phone widths using stubbed send responses. Reinstalled the signed launch agent. In one live Chrome send to the existing note-to-self Conversation, Messages marked the PNG sent and delivered, and the page displayed the outgoing attachment after reload. The attachment endpoint served the original bytes. Live verification covered PNG on the Host Mac.
+
+## 2026-12-05 — 📋 Paste photos into the composer
+
+- Image paste and the file picker share the existing photo draft. Paste replaces the selected photo and keeps focus in the composer. Text-only paste uses the browser's normal behavior. Sending still requires the Send photo button.
+- Chrome checks at desktop and phone widths used simulated clipboard events and a stubbed send. They verified draft replacement, removal, text-only paste handling, preserved text and focus, and the original image bytes in the upload. All 32 Go tests and `go vet ./...` passed. The signed launch agent serves the updated script and returns HTTP 200 for the conversations API.

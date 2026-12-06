@@ -542,28 +542,42 @@ function setUpComposer(conversation: Conversation): void {
 	const form = find(main, ".composer", HTMLFormElement);
 	const textarea = find(form, "textarea", HTMLTextAreaElement);
 	const pickPhoto = find(form, ".pick-photo", HTMLButtonElement);
-	const photo = find(form, 'input[type="file"]', HTMLInputElement);
+	const photoInput = find(form, 'input[type="file"]', HTMLInputElement);
 	const photoDraft = find(form, ".photo-draft", HTMLDivElement);
 	const photoName = find(form, ".photo-name", HTMLSpanElement);
 	const removePhoto = find(form, ".remove-photo", HTMLButtonElement);
 	const sendPhoto = find(form, ".send-photo", HTMLButtonElement);
+	let draftPhoto: File | null = null;
 	form.action = `/api/conversations/${conversation.id}/messages`;
 	textarea.placeholder = conversation.service === "iMessage" ? "iMessage" : `Text Message • ${conversation.service}`;
+
+	function setPhoto(file: File | null): void {
+		draftPhoto = file;
+		photoDraft.hidden = file === null;
+		photoName.textContent = file?.name ?? "";
+	}
+
 	function clearPhoto(): void {
-		photo.value = "";
-		photoDraft.hidden = true;
+		setPhoto(null);
 		pickPhoto.focus();
 	}
-	pickPhoto.addEventListener("click", () => photo.click());
-	photo.addEventListener("change", () => {
-		const file = photo.files?.[0];
-		photoDraft.hidden = !file;
-		photoName.textContent = file?.name ?? "";
-		if (file) sendPhoto.focus();
+	pickPhoto.addEventListener("click", () => photoInput.click());
+	photoInput.addEventListener("change", () => {
+		const file = photoInput.files?.[0];
+		if (!file) return;
+		setPhoto(file);
+		photoInput.value = "";
+		sendPhoto.focus();
+	});
+	form.addEventListener("paste", (event) => {
+		const image = Array.from(event.clipboardData?.files ?? []).find((file) => file.type.startsWith("image/"));
+		if (!image) return; // let the browser insert text at the cursor as usual
+		event.preventDefault();
+		setPhoto(image);
 	});
 	removePhoto.addEventListener("click", clearPhoto);
 	sendPhoto.addEventListener("click", () => {
-		const file = photo.files?.[0];
+		const file = draftPhoto;
 		if (!file) return;
 		clearPhoto();
 		void submit("", file);
