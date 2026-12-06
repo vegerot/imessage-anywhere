@@ -2,7 +2,7 @@
 
 A web UI for sending and receiving iMessages from any machine on my LAN or Tailnet, while my Mac is online.
 
-This repository is the project root. It lived inside the `ai-conversations` archive until 2026-11-24; the conversation notes stayed there. `CLAUDE.md` is a symlink to this file.
+On the Host Mac, use the `imessage-anywhere/imessage-anywhere` submodule in the `ai-conversations` archive for development. The outer `imessage-anywhere` directory holds the conversation notes. `CLAUDE.md` is a symlink to this file.
 
 ## Resuming work
 

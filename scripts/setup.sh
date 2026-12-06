@@ -49,7 +49,7 @@ launchctl kickstart -k "gui/$(id -u)/$label" 2>/dev/null || true # the Proxy rea
 # Always build through this subcommand: a plain `go build` is ad-hoc signed, which doesn't match
 # the grant, so the agent can't read the Messages database after its next restart (verified).
 install_launch_agent() {
-cd "$(dirname "$0")/.."
+cd -P "$(dirname "$0")/.."
 
 binary="$PWD/imessage-anywhere"
 go generate ./... # type-check app.ts and compile it to app.js
@@ -67,9 +67,13 @@ ln -sf "$binary" "$HOME/.local/bin/imessage-anywhere"
 # Two agents: the Proxy, and the weekly fetch of its HTTPS certificate (which also runs
 # now, so a fresh install gets its certificate; the Proxy retries until it is there).
 for agent in "$label" "$label.certificate"; do
-	cp "launchd/$agent.plist" "$HOME/Library/LaunchAgents/"
+	plist="$HOME/Library/LaunchAgents/$agent.plist"
+	cp "launchd/$agent.plist" "$plist"
+	if [ "$agent" = "$label.certificate" ]; then
+		plutil -replace ProgramArguments.0 -string "$PWD/scripts/setup.sh" "$plist"
+	fi
 	launchctl bootout "gui/$(id -u)/$agent" 2>/dev/null || true
-	launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$agent.plist"
+	launchctl bootstrap "gui/$(id -u)" "$plist"
 done
 echo "started $label; log: ~/Library/Logs/imessage-anywhere.log"
 }

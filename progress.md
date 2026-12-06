@@ -308,3 +308,8 @@ Next:
 
 - Image paste and the file picker share the existing photo draft. Paste replaces the selected photo and keeps focus in the composer. Text-only paste uses the browser's normal behavior. Sending still requires the Send photo button.
 - Chrome checks at desktop and phone widths used simulated clipboard events and a stubbed send. They verified draft replacement, removal, text-only paste handling, preserved text and focus, and the original image bytes in the upload. All 32 Go tests and `go vet ./...` passed. The signed launch agent serves the updated script and returns HTTP 200 for the conversations API.
+
+## 2026-12-05 — Develop in the archive submodule
+
+- Moved the two local photo commits and copied the untracked feedback into the archive submodule. The certificate launch agent now derives its script path from the checkout used for installation.
+- All 32 Go tests passed. The first signed install from the submodule could not open the Messages database under launchd. Restored the prior launch agents and verified HTTP 200 on the conversations endpoint. The binary in the submodule needs its own Full Disk Access grant before switching the live service.
