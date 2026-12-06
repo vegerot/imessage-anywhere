@@ -580,7 +580,7 @@ function setUpComposer(conversation: Conversation): void {
 		const file = draftPhoto;
 		if (!file) return;
 		clearPhoto();
-		void submit("", file);
+		submit("", file);
 	});
 	textarea.addEventListener("keydown", (event) => {
 		if (shouldSendOnEnter && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -593,7 +593,7 @@ function setUpComposer(conversation: Conversation): void {
 		const text = textarea.value;
 		if (!text.trim()) return;
 		textarea.value = "";
-		void submit(text);
+		submit(text);
 	});
 
 	async function submit(text: string, photo?: File): Promise<void> {
