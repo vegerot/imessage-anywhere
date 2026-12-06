@@ -70,7 +70,7 @@ for agent in "$label" "$label.certificate"; do
 	plist="$HOME/Library/LaunchAgents/$agent.plist"
 	cp "launchd/$agent.plist" "$plist"
 	if [ "$agent" = "$label.certificate" ]; then
-		plutil -replace ProgramArguments.0 -string "$PWD/scripts/setup.sh" "$plist"
+		/usr/libexec/PlistBuddy -c "Set :ProgramArguments:0 $PWD/scripts/setup.sh" "$plist"
 	fi
 	launchctl bootout "gui/$(id -u)/$agent" 2>/dev/null || true
 	launchctl bootstrap "gui/$(id -u)" "$plist"

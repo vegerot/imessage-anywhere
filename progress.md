@@ -313,3 +313,7 @@ Next:
 
 - Moved the two local photo commits and copied the untracked feedback into the archive submodule. The certificate launch agent now derives its script path from the checkout used for installation.
 - All 32 Go tests passed. The first signed install from the submodule could not open the Messages database under launchd. Restored the prior launch agents and verified HTTP 200 on the conversations endpoint. The binary in the submodule needs its own Full Disk Access grant before switching the live service.
+
+- With Full Disk Access granted to the submodule binary, the signed install served conversations and confirmed a PNG sent to the existing note-to-self conversation. Messages recorded delivery, and the attachment endpoint served the original bytes.
+- Fixed the certificate install step to replace the first launch argument with PlistBuddy. The earlier `plutil -replace ProgramArguments.0` call inserted a new argument ahead of the old value, causing the job to exit with its usage message. The installed argument list now has exactly the script path and `fetch-certificate`. The agent checked the certificate successfully.
+- Moved the standalone Mac clone to Trash and verified the submodule deployment still returned HTTP 200 after the move.
