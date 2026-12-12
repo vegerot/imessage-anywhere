@@ -86,6 +86,8 @@ const rowTemplate = find(document, "#conversation-row", HTMLTemplateElement);
 const viewTemplate = find(document, "#conversation-view", HTMLTemplateElement);
 const personGlyph = find(document, "#person-glyph", HTMLTemplateElement);
 const notifyButton = find(document, "#notify", HTMLButtonElement);
+const lightbox = find(document, "#lightbox", HTMLDialogElement);
+const expandedImage = find(lightbox, "img", HTMLImageElement);
 
 // ── Dates, Messages.app style ─────────────────────────────────────────────────────────
 
@@ -404,7 +406,18 @@ function renderAttachment(message: Message, attachment: Attachment, index: numbe
 			img.alt = attachment.name;
 			img.loading = "lazy";
 			img.addEventListener("load", keepAtEnd);
-			return img;
+			if (attachment.kind === "sticker") return img;
+
+			const button = document.createElement("button");
+			button.type = "button";
+			button.ariaLabel = `Expand ${attachment.name}`;
+			button.append(img);
+			button.addEventListener("click", () => {
+				expandedImage.src = url;
+				expandedImage.alt = img.alt;
+				lightbox.showModal();
+			});
+			return button;
 		}
 		case "video":
 		case "audio": {

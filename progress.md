@@ -322,3 +322,8 @@ Next:
 
 - Chrome reproduced zero requests after image paste and Enter. The required textarea blocked submission. Text is now optional while a photo is selected. With both drafts present, Enter and the arrow send text and Send photo sends the image separately.
 - Ran go generate, go test and go vet. Reinstalled the signed agent and checked the served script and HTTP 200 from the conversations API. Chrome on the deployed page with simulated paste and intercepted requests verified one byte-identical PNG upload via desktop Enter and via the arrow at phone width, text draft handling and removal. No real message sent.
+
+## 2026-12-11 — 🔍 Expand a photo in the conversation
+
+- Image buttons open one native modal dialog using the existing attachment URL. Stickers stay inline. The button shares the thumbnail's size limits so the clickable area fits the photo.
+- Ran go generate, go test and go vet. Reinstalled the signed agent, compared served HTML and JS byte for byte, and checked HTTP 200 from the conversations API. Chrome at 1280 and 390 pixels with synthetic landscape and portrait attachments verified expansion, Escape, backdrop click or tap, Close and focus restoration.
