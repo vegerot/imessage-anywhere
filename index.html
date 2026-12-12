@@ -473,7 +473,7 @@
 			border: 0;
 		}
 
-		&:has(textarea:placeholder-shown) .send-text {
+		&:has(textarea:required:placeholder-shown) .send-text {
 			opacity: 0.4;
 		}
 
@@ -680,7 +680,7 @@
 			<button class="pick-photo" type="button" aria-label="Choose photo" title="Choose photo">+</button>
 			<input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/heic,image/heif,.heic,.heif" hidden>
 			<textarea name="text" rows="1" required aria-label="Message" enterkeyhint="send"></textarea>
-			<button class="send-text" type="submit" aria-label="Send text">↑</button>
+			<button class="send-text" type="submit" aria-label="Send">↑</button>
 			<div class="photo-draft" hidden>
 				<span class="photo-name" role="status"></span>
 				<button class="remove-photo" type="button">Remove</button>

@@ -553,6 +553,7 @@ function setUpComposer(conversation: Conversation): void {
 
 	function setPhoto(file: File | null): void {
 		draftPhoto = file;
+		textarea.required = file === null;
 		photoDraft.hidden = file === null;
 		photoName.textContent = file?.name ?? "";
 	}
@@ -576,12 +577,16 @@ function setUpComposer(conversation: Conversation): void {
 		setPhoto(image);
 	});
 	removePhoto.addEventListener("click", clearPhoto);
-	sendPhoto.addEventListener("click", () => {
+	sendPhoto.addEventListener("click", submitPhoto);
+
+	function submitPhoto(): void {
 		const file = draftPhoto;
 		if (!file) return;
-		clearPhoto();
+		setPhoto(null);
+		textarea.focus();
 		submit("", file);
-	});
+	}
+
 	textarea.addEventListener("keydown", (event) => {
 		if (shouldSendOnEnter && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
 			event.preventDefault();
@@ -591,7 +596,7 @@ function setUpComposer(conversation: Conversation): void {
 	form.addEventListener("submit", (event) => {
 		event.preventDefault();
 		const text = textarea.value;
-		if (!text.trim()) return;
+		if (!text.trim()) return submitPhoto();
 		textarea.value = "";
 		submit(text);
 	});

@@ -317,3 +317,8 @@ Next:
 - With Full Disk Access granted to the submodule binary, the signed install served conversations and confirmed a PNG sent to the existing note-to-self conversation. Messages recorded delivery, and the attachment endpoint served the original bytes.
 - Fixed the certificate install step to replace the first launch argument with PlistBuddy. The earlier `plutil -replace ProgramArguments.0` call inserted a new argument ahead of the old value, causing the job to exit with its usage message. The installed argument list now has exactly the script path and `fetch-certificate`. The agent checked the certificate successfully.
 - Moved the standalone Mac clone to Trash and verified the submodule deployment still returned HTTP 200 after the move.
+
+## 2026-12-11 — 📋 Send a pasted photo with Enter or the arrow
+
+- Chrome reproduced zero requests after image paste and Enter. The required textarea blocked submission. Text is now optional while a photo is selected. With both drafts present, Enter and the arrow send text and Send photo sends the image separately.
+- Ran go generate, go test and go vet. Reinstalled the signed agent and checked the served script and HTTP 200 from the conversations API. Chrome on the deployed page with simulated paste and intercepted requests verified one byte-identical PNG upload via desktop Enter and via the arrow at phone width, text draft handling and removal. No real message sent.
