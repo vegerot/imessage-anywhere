@@ -66,7 +66,7 @@ async function getJSON<T>(url: string): Promise<T> {
 // ── The page's own elements ───────────────────────────────────────────────────────────
 
 // Elements of index.html's own markup: missing one is a programming error, so it throws.
-function find<T extends Element>(root: ParentNode, selector: string, type: { new (): T; prototype: T }): T {
+function requireElement<T extends Element>(root: ParentNode, selector: string, type: { new (): T; prototype: T }): T {
 	const element = root.querySelector(selector);
 	if (!(element instanceof type)) throw new Error(`index.html has no ${type.name} matching ${selector}`);
 	return element;
@@ -78,16 +78,16 @@ function fromTemplate<T extends Element>(template: HTMLTemplateElement, type: { 
 	return element;
 }
 
-const list = find(document, "#conversations", HTMLUListElement);
-const main = find(document, "main", HTMLElement);
-const status = find(document, "#status", HTMLParagraphElement);
-const connection = find(document, "#connection", HTMLParagraphElement);
-const rowTemplate = find(document, "#conversation-row", HTMLTemplateElement);
-const viewTemplate = find(document, "#conversation-view", HTMLTemplateElement);
-const personGlyph = find(document, "#person-glyph", HTMLTemplateElement);
-const notifyButton = find(document, "#notify", HTMLButtonElement);
-const lightbox = find(document, "#lightbox", HTMLDialogElement);
-const expandedImage = find(lightbox, "img", HTMLImageElement);
+const list = requireElement(document, "#conversations", HTMLUListElement);
+const main = requireElement(document, "main", HTMLElement);
+const status = requireElement(document, "#status", HTMLParagraphElement);
+const connection = requireElement(document, "#connection", HTMLParagraphElement);
+const rowTemplate = requireElement(document, "#conversation-row", HTMLTemplateElement);
+const viewTemplate = requireElement(document, "#conversation-view", HTMLTemplateElement);
+const personGlyph = requireElement(document, "#person-glyph", HTMLTemplateElement);
+const notifyButton = requireElement(document, "#notify", HTMLButtonElement);
+const lightbox = requireElement(document, "#lightbox", HTMLDialogElement);
+const expandedImage = requireElement(lightbox, "img", HTMLImageElement);
 
 // ── Dates, Messages.app style ─────────────────────────────────────────────────────────
 
@@ -137,15 +137,15 @@ function fillAvatar(avatar: HTMLElement, name: string): void {
 
 function renderRow(conversation: Conversation): HTMLLIElement {
 	const row = fromTemplate(rowTemplate, HTMLLIElement);
-	find(row, "a", HTMLAnchorElement).href = `/conversations/${conversation.id}`;
-	fillAvatar(find(row, ".avatar", HTMLElement), conversation.name);
-	find(row, ".name", HTMLElement).textContent = conversation.name;
+	requireElement(row, "a", HTMLAnchorElement).href = `/conversations/${conversation.id}`;
+	fillAvatar(requireElement(row, ".avatar", HTMLElement), conversation.name);
+	requireElement(row, ".name", HTMLElement).textContent = conversation.name;
 	showWhen(row, conversation.lastMessageAt);
 	return row;
 }
 
 function showWhen(row: HTMLLIElement, at: string): void {
-	const when = find(row, ".when", HTMLTimeElement);
+	const when = requireElement(row, ".when", HTMLTimeElement);
 	when.dateTime = at;
 	when.textContent = formatWhen(new Date(at));
 }
@@ -210,7 +210,7 @@ function offerNotifications(): void {
 	});
 }
 
-const preview = (row: HTMLLIElement) => find(row, ".preview", HTMLElement);
+const preview = (row: HTMLLIElement) => requireElement(row, ".preview", HTMLElement);
 
 function previewText(message: Message): string {
 	if (message.reactsTo) return `${message.isFromMe ? "You" : message.senderName} reacted ${message.tapback}`;
@@ -497,7 +497,7 @@ function keepAtEnd(): void {
 const isNearEnd = (list: HTMLElement) => list.scrollHeight - list.scrollTop - list.clientHeight < 80;
 
 function showMessages(conversation: Conversation, { shouldScrollToEnd }: { shouldScrollToEnd: boolean }): void {
-	const messages = find(main, "#messages", HTMLOListElement);
+	const messages = requireElement(main, "#messages", HTMLOListElement);
 	const wasAtEnd = isNearEnd(messages);
 	messages.replaceChildren(...renderMessages(conversation, [...openMessages, ...pendingFor(conversation.id)]));
 	if (shouldScrollToEnd || wasAtEnd) {
@@ -512,7 +512,7 @@ function showConversation(id: number | null): void {
 	openID = id;
 	openMessages = [];
 	for (const [rowID, row] of rows) {
-		const link = find(row, "a", HTMLAnchorElement);
+		const link = requireElement(row, "a", HTMLAnchorElement);
 		if (rowID === id) link.setAttribute("aria-current", "page");
 		else link.removeAttribute("aria-current");
 	}
@@ -525,8 +525,8 @@ function showConversation(id: number | null): void {
 	}
 	main.setAttribute("data-open", "");
 	main.replaceChildren(viewTemplate.content.cloneNode(true));
-	find(main, "h2", HTMLHeadingElement).textContent = conversation.name;
-	const messages = find(main, "#messages", HTMLOListElement);
+	requireElement(main, "h2", HTMLHeadingElement).textContent = conversation.name;
+	const messages = requireElement(main, "#messages", HTMLOListElement);
 	messages.append(...skeletonBubbles());
 	messages.addEventListener("scroll", () => (isAtEnd = isNearEnd(messages)), { passive: true });
 	main.classList.toggle("imessage", conversation.service === "iMessage");
@@ -552,14 +552,14 @@ const shouldSendOnEnter = matchMedia("(pointer: fine)").matches; // desktop, lik
 let pendingCount = 0;
 
 function setUpComposer(conversation: Conversation): void {
-	const form = find(main, ".composer", HTMLFormElement);
-	const textarea = find(form, "textarea", HTMLTextAreaElement);
-	const pickPhoto = find(form, ".pick-photo", HTMLButtonElement);
-	const photoInput = find(form, 'input[type="file"]', HTMLInputElement);
-	const photoDraft = find(form, ".photo-draft", HTMLDivElement);
-	const photoName = find(form, ".photo-name", HTMLSpanElement);
-	const removePhoto = find(form, ".remove-photo", HTMLButtonElement);
-	const sendPhoto = find(form, ".send-photo", HTMLButtonElement);
+	const form = requireElement(main, ".composer", HTMLFormElement);
+	const textarea = requireElement(form, "textarea", HTMLTextAreaElement);
+	const pickPhoto = requireElement(form, ".pick-photo", HTMLButtonElement);
+	const photoInput = requireElement(form, 'input[type="file"]', HTMLInputElement);
+	const photoDraft = requireElement(form, ".photo-draft", HTMLDivElement);
+	const photoName = requireElement(form, ".photo-name", HTMLSpanElement);
+	const removePhoto = requireElement(form, ".remove-photo", HTMLButtonElement);
+	const sendPhoto = requireElement(form, ".send-photo", HTMLButtonElement);
 	let draftPhoto: File | null = null;
 	form.action = `/api/conversations/${conversation.id}/messages`;
 	textarea.placeholder = conversation.service === "iMessage" ? "iMessage" : `Text Message • ${conversation.service}`;

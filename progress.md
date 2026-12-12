@@ -327,3 +327,7 @@ Next:
 
 - Image buttons open one native modal dialog using the existing attachment URL. Stickers stay inline. The button shares the thumbnail's size limits so the clickable area fits the photo.
 - Ran go generate, go test and go vet. Reinstalled the signed agent, compared served HTML and JS byte for byte, and checked HTTP 200 from the conversations API. Chrome at 1280 and 390 pixels with synthetic landscape and portrait attachments verified expansion, Escape, backdrop click or tap, Close and focus restoration.
+
+## 2026-12-11 — Rename the DOM lookup helper
+
+- Renamed find to requireElement at all 27 call sites. It throws when the selector has no match or the element has the wrong type. Verified reversing the rename reproduces the previous source exactly. go generate and go test passed.
