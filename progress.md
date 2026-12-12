@@ -331,3 +331,5 @@ Next:
 ## 2026-12-11 — Rename the DOM lookup helper
 
 - Renamed find to requireElement at all 27 call sites. It throws when the selector has no match or the element has the wrong type. Verified reversing the rename reproduces the previous source exactly. go generate and go test passed.
+
+- Follow-up naming decision: querySelectorOrThrow keeps the familiar DOM operation visible at each call site. The constructor argument specifies the required type. Verified a rename-only diff and reran go generate and go test.
